@@ -1,7 +1,5 @@
-// Strona i API są pod tym samym adresem - nginx przekazuje /api/ do backendu
 const API_URL = "/api/check";
 
-// SHA-1 liczony w przeglądarce - hasło w postaci jawnej nie opuszcza komputera
 async function sha1(text) {
   const bytes = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest("SHA-1", bytes);
