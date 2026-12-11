@@ -39,9 +39,9 @@ jobs:
       - name: Logowanie do GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Budowanie obrazu produkcyjnego
-        run: docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" backend
-      - name: Publikacja
-        run: docker push --all-tags "$IMAGE"
+        run: docker build -t "$IMAGE:$GITHUB_SHA" backend
+      - name: Publikacja (tylko tag commita)
+        run: docker push "$IMAGE:$GITHUB_SHA"
 
   build-frontend:
     runs-on: ubuntu-24.04
@@ -56,7 +56,7 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Budowanie obrazu produkcyjnego (z kontrolą htmlhint)
         run: docker build -t "$IMAGE:$GITHUB_SHA" frontend
-      - name: Publikacja
+      - name: Publikacja (tylko tag commita)
         run: docker push "$IMAGE:$GITHUB_SHA"
 
   verify:
@@ -89,3 +89,20 @@ jobs:
       - name: Logi przy błędzie
         if: failure()
         run: docker compose logs
+
+  promote:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Logowanie do GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Tag latest dla obu obrazów (bez pobierania warstw)
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          for name in breach-checker-backend breach-checker-frontend; do
+            IMAGE="ghcr.io/$OWNER/$name"
+            docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$GITHUB_SHA"
+          done
