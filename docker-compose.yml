@@ -9,6 +9,13 @@ services:
 
   backend:
     build: ./backend
+    read_only: true #system plikow kontenera tylko do odczytu  
+    cap_drop: 
+      - ALL   #odebranie wszystkich uprawnien jadra
+    security_opt:
+      - no-new-privileges:true  #proces nie moze zyskac uprawnien
+    tmpfs:
+      - /tmp 
     environment:
       DB_HOST: db
       DB_NAME: ${POSTGRES_DB}
